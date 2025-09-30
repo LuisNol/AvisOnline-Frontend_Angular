@@ -25,6 +25,19 @@ export class AppComponent implements OnInit {
   private activatedRoute = inject(ActivatedRoute);
 
   ngOnInit() {
+    // Inicializar Amplitude si está disponible
+    const amplitudeScript = document.createElement('script');
+    amplitudeScript.src = 'https://cdn.amplitude.com/script/e7f261cf3a91b26c4e229de111c1ed36.js';
+    amplitudeScript.async = true;
+    amplitudeScript.onload = () => {
+      const win = window as any;
+      if (win.amplitude && win.sessionReplay) {
+        win.amplitude.add(win.sessionReplay.plugin({ sampleRate: 1 }));
+        win.amplitude.init('e7f261cf3a91b26c4e229de111c1ed36', { fetchRemoteConfig: true, autocapture: true });
+      }
+    };
+    document.head.appendChild(amplitudeScript);
+
     // Captura parámetros UTM si existen en URL
     this.router.events.pipe(
       filter(event => event instanceof NavigationEnd)
@@ -58,6 +71,17 @@ export class AppComponent implements OnInit {
       if (typeof clarity === 'function' && !isDevMode()) {
         clarity('set', 'page', event.urlAfterRedirects);
         clarity('send', 'pageview');
+      }
+
+      // Enviar evento a Amplitude si está disponible
+      const win = window as any;
+      if (win.amplitude && typeof win.amplitude.track === 'function') {
+        win.amplitude.track('page_view', {
+          url: event.urlAfterRedirects,
+          utm_source: utmSource || null,
+          utm_medium: utmMedium || null,
+          utm_campaign: utmCampaign || null
+        });
       }
     });
 
